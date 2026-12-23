@@ -397,6 +397,13 @@ export function shouldCollectBroadV26(when) {
   return when instanceof Date && Number.isFinite(when.getTime()) &&
     isRegularSession(when) && when.getUTCMinutes()%5===0;
 }
+// Preserve one-minute SPY/QQQ and paper decision deadlines. Supplemental swing
+// snapshots use five-minute cadence at +2 minutes, away from signal times and
+// the broad collectors. Use scheduled time, not delayed execution time.
+export function shouldCollectSwingV29(when) {
+  return when instanceof Date && Number.isFinite(when.getTime()) &&
+    isRegularSession(when) && when.getUTCMinutes()%5===2;
+}
 
 export default {
   async fetch(req){
@@ -411,7 +418,8 @@ export default {
     ctx.waitUntil((async()=>{
       const maintenance=await runPaperMaintenance(env,{isSession:isRegularSession});
       if(['paper_design_not_registered','paper_report_budget'].includes(maintenance))throw Error(maintenance);
-      const outcome=await collectV19(env,new Date());
+      const outcome=await collectV19(env,new Date(),fetch,Date.now,
+          shouldCollectSwingV29(new Date(_event?.scheduledTime)));
       if(outcome==='market_closed'||outcome==='provider_cooldown')return;
       let paperFailed=false;
       try{
@@ -444,7 +452,7 @@ export default {
 
 /* v19 swing option observations: additive; original collect() stays unchanged.
    Quotes are research only. No orders, accounts or live execution paths. */
-const SWING_SOURCE='tradier_prod_rest_bidask_7_21d_v19_not_executable';
+const SWING_SOURCE='tradier_prod_rest_bidask_7_21d_v19_5min_not_executable';
 const SWING_TAG='long_debit_at_most_1000_paper_only';
 const SWING_OFFSETS=[.015,.025,.04];
 const SWING_TARGETS=[7,14,21];
@@ -527,10 +535,13 @@ async function swingAudit(env,s){
     .bind(s.minute,s.started,s.completed,s.state,s.roots,s.expirations,s.planned,s.returned,
       s.valid,s.aligned,s.affordable,s.saved,s.error,SWING_SOURCE).run();
 }
-export async function collectV19(env,now=new Date(),fetcher=fetch,clock=Date.now){
+export async function collectV19(env,now=new Date(),fetcher=fetch,clock=Date.now,collectSwing=true){
   // Unmodified original 0DTE/1DTE collection always runs and writes its own audit first.
   const legacy=await collect(env,now,fetcher,clock);
   if(typeof legacy!=='string'||!/^captured_\d+_stocks_\d+_options$/.test(legacy))return legacy;
+  // Omitted swing intervals are intentional, not missing quote snapshots.
+  // Paper signals, underlying capture and core option records remain every minute.
+  if(!collectSwing)return legacy;
   const start=new Date(clock()).toISOString();
   const s={minute:new Date(Math.floor(clock()/60000)*60000).toISOString(),
     started:start,completed:start,state:'pending',roots:0,expirations:0,planned:0,

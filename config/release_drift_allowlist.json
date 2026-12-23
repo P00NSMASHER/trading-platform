@@ -3076,8 +3076,8 @@
       "reason": "Golden Goose research-only module: indexed read budgets, quote provenance, signals, risk gates, or gated scenario simulation"
     },
     "tests/golden_goose_worker_v24.test.mjs": {
-      "expected_sha256": "14b36e2706f4807d2d4a314c8b9b2346eca9a69ff269545883689133bb97b7f8",
-      "reason": "Golden Goose synthetic/CI regression covering point-in-time market data, option collection, and risk controls"
+      "expected_sha256": "501aaf84c391d8d89b2bd543171b33b41ecdd84bac2bce7d1b5a500160abbc7b",
+      "reason": "PR #554 synthetic regressions for scheduled-time swing gating independent of primary minute collector and paper signal path."
     },
     "tests/test_golden_goose_candidates.py": {
       "expected_sha256": "cf538f3a2aa46e27c6d648a7a31ac38cfabb827c3b8bd004f86772eae7cd411f",
@@ -3108,8 +3108,8 @@
       "reason": "Golden Goose phase-1 versioned read-only Tradier Worker source and separately staged candidate"
     },
     "workers/tradier_poller_v24_candidate.mjs": {
-      "expected_sha256": "f98acff2e074c0df8f60b992141928b22d841702a9c1ec1590e8383f127d150d",
-      "reason": "Nonproduction PR #550 only: persist authentic minute-level SPY/QQQ underlying quotes before optional vendor requests; fail closed on minute rollover; unchanged paper design and no deployment authorization."
+      "expected_sha256": "df5dfd378a8b7fb95b08e12e5946a8e7fd5c585a6a9269d4284c918cf51e470f",
+      "reason": "PR #554 proposed cost reduction: off-boundary five-minute supplemental swing only; protect per-minute SPY/QQQ, fixed-leg paper and audit integrity; no trade execution."
     },
     "tests/test_tradier_worker_deployment.py": {
       "expected_sha256": "05ce8bc5453d955e83131c2a4879480b47ad11dd95db3ff70838136db9bbb2c0",
@@ -3182,6 +3182,10 @@
     "tests/test_tradier_underlying_minute_integrity.py": {
       "expected_sha256": "b95e9616f0795e6dd89314c124c8b91dca39bd6a88d1257cdf43f82f263c5d23",
       "reason": "Python CI wrapper runs actual Worker Node synthetic regression on exact PR head. No live quotes, tokens, orders or production changes."
+    },
+    "docs/d1_free_write_safety.md": {
+      "expected_sha256": "da9fe09070ca4825cfcf4a4024f28fcb8d6bac75b52b0e2c82b6dc16bdf0def2",
+      "reason": "PR #554 operational budget and 25,000-write reserve methodology; preserves frozen research and requires independent production verification."
     }
   },
   "schema_version": "2",

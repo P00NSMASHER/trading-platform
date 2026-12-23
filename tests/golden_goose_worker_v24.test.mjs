@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {collectBroadV21, collectBroadOptionsV23, classifyCollectorFailureV25,
-  classifyOptionFailureV24, shouldCollectBroadV26, coreQuoteBatchWithRecovery, validateQuote}
+  classifyOptionFailureV24, shouldCollectBroadV26, shouldCollectSwingV29,
+  coreQuoteBatchWithRecovery, validateQuote}
   from '../workers/tradier_poller_v24_candidate.mjs';
 
 const NOW='2026-11-05T17:14:00.000Z';
@@ -123,6 +124,38 @@ test('five-minute broad sampling is closed-market-safe and independent of primar
   const option=scheduled.indexOf('const optionOutcome=await collectBroadOptionsV23');
   assert.ok(primary>=0&&failure>primary&&cadence>failure&&broad>cadence&&option>broad,
     'Run primary every scheduled minute; fail closed on its error; throttle only broad collectors');
+});
+
+
+
+test('supplemental swing is five-minute-gated while primary SPY/QQQ and paper remain minute-level', () => {
+  for (const [scheduledAt, expected] of [
+    ['2026-11-06T15:20:00.000Z', false],
+    ['2026-11-06T15:21:00.000Z', false],
+    ['2026-11-06T15:22:00.000Z', true],
+    ['2026-11-06T15:25:00.000Z', false],
+    ['2026-11-06T15:27:00.000Z', true],
+    ['2026-11-06T14:25:00.000Z', false],
+    ['2026-11-07T15:20:00.000Z', false],
+    ['2026-11-26T15:20:00.000Z', false],
+    ['2026-12-24T19:00:00.000Z', false],
+  ]) {
+    assert.equal(shouldCollectSwingV29(new Date(scheduledAt)), expected, scheduledAt);
+  }
+  assert.equal(shouldCollectSwingV29(new Date(NaN)), false);
+  const source=readFileSync(new URL('../workers/tradier_poller_v24_candidate.mjs',import.meta.url),'utf8');
+  const scheduled=source.slice(source.indexOf('async scheduled('),source.indexOf('/* v19 swing'));
+  assert.match(scheduled,/const outcome=await collectV19\(env,new Date\(\),fetch,Date.now,\s*shouldCollectSwingV29\(new Date\(_event\?\.scheduledTime\)\)\)/);
+  assert.ok(scheduled.indexOf('const paperResult=await runPaperResearch')>
+    scheduled.indexOf('const outcome=await collectV19'), 'paper evaluation still follows core each minute');
+  const swing=source.slice(source.indexOf('export async function collectV19('),
+    source.indexOf('/* V21 additive broad-market'));
+  const core=swing.indexOf('const legacy=await collect(env,now,fetcher,clock);');
+  const skip=swing.indexOf('if(!collectSwing)return legacy;');
+  const persist=swing.indexOf('await swingPersist(env,s.minute,accepted,clock)');
+  assert.ok(core>=0&&skip>core&&persist>skip,
+    'always collect original one-minute tape before conditionally skipping swing writes');
+  assert.match(source,/const SWING_SOURCE='tradier_prod_rest_bidask_7_21d_v19_5min_not_executable'/);
 });
 
 
