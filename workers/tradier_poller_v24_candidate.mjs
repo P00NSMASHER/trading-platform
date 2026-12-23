@@ -397,10 +397,12 @@ export function shouldCollectBroadV26(when) {
   return when instanceof Date && Number.isFinite(when.getTime()) &&
     isRegularSession(when) && when.getUTCMinutes()%5===0;
 }
-// Preserve the one-minute SPY/QQQ core; only supplemental swing snapshots
-// share the existing five-minute exchange-session cadence.
+// Preserve one-minute SPY/QQQ and paper decision deadlines. Supplemental swing
+// snapshots use five-minute cadence at +2 minutes, away from signal times and
+// the broad collectors. Use scheduled time, not delayed execution time.
 export function shouldCollectSwingV29(when) {
-  return shouldCollectBroadV26(when);
+  return when instanceof Date && Number.isFinite(when.getTime()) &&
+    isRegularSession(when) && when.getUTCMinutes()%5===2;
 }
 
 export default {
