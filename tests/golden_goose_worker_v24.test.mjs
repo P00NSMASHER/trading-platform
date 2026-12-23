@@ -130,9 +130,11 @@ test('five-minute broad sampling is closed-market-safe and independent of primar
 
 test('supplemental swing is five-minute-gated while primary SPY/QQQ and paper remain minute-level', () => {
   for (const [scheduledAt, expected] of [
-    ['2026-11-06T15:20:00.000Z', true],
+    ['2026-11-06T15:20:00.000Z', false],
     ['2026-11-06T15:21:00.000Z', false],
-    ['2026-11-06T15:25:00.000Z', true],
+    ['2026-11-06T15:22:00.000Z', true],
+    ['2026-11-06T15:25:00.000Z', false],
+    ['2026-11-06T15:27:00.000Z', true],
     ['2026-11-06T14:25:00.000Z', false],
     ['2026-11-07T15:20:00.000Z', false],
     ['2026-11-26T15:20:00.000Z', false],
